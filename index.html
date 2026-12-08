@@ -4237,39 +4237,74 @@ const SEC_LABELS = {
 };
 
 // Envuelve un rango del DOM en <mark class="hl">
-function _marcarRango(range, id) {
-  const mark = document.createElement('mark');
-  mark.className = 'hl';
-  mark.dataset.hlid = id;
-  try {
-    range.surroundContents(mark);
-  } catch (e) {
-    try { mark.appendChild(range.extractContents()); range.insertNode(mark); }
-    catch (e2) { return null; }
+// Construye el texto del contenedor normalizando los espacios, con un mapa
+// que lleva cada carácter normalizado a su nodo y posición reales.
+function _construirMapa(container) {
+  let norm = '';
+  const map = [];
+  let lastSpace = true; // recorta espacios del comienzo
+  const w = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  let n;
+  while ((n = w.nextNode())) {
+    const s = n.textContent;
+    for (let i = 0; i < s.length; i++) {
+      if (/\s/.test(s[i])) {
+        if (lastSpace) continue;      // colapsa espacios/saltos seguidos
+        norm += ' '; map.push({ node: n, offset: i }); lastSpace = true;
+      } else {
+        norm += s[i]; map.push({ node: n, offset: i }); lastSpace = false;
+      }
+    }
   }
-  return mark;
+  return { norm, map };
 }
 
-// Busca un texto dentro de un contenedor y lo resalta (para re-aplicar al reabrir)
+// Marca un tramo (posible varios nodos) envolviendo cada nodo de texto en su
+// propio <mark>, de atrás para adelante para no invalidar posiciones.
+function _marcarSegmentos(container, sNode, sOff, eNode, eOff, id) {
+  const segs = [];
+  const w = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
+  let n, within = false;
+  while ((n = w.nextNode())) {
+    if (n === sNode) within = true;
+    if (within) {
+      const a = (n === sNode) ? sOff : 0;
+      const b = (n === eNode) ? eOff : n.textContent.length;
+      if (b > a) segs.push({ node: n, a, b });
+    }
+    if (n === eNode) break;
+  }
+  let any = false;
+  for (let i = segs.length - 1; i >= 0; i--) {
+    const seg = segs[i];
+    // no volver a marcar algo que ya está dentro de un resaltado
+    if (seg.node.parentElement && seg.node.parentElement.closest && seg.node.parentElement.closest('mark.hl')) continue;
+    try {
+      const r = document.createRange();
+      r.setStart(seg.node, seg.a);
+      r.setEnd(seg.node, seg.b);
+      const mk = document.createElement('mark');
+      mk.className = 'hl';
+      mk.dataset.hlid = id;
+      r.surroundContents(mk);
+      any = true;
+    } catch (e) { /* tramo no envolvible: se omite */ }
+  }
+  return any;
+}
+
+// Busca un texto (tolerante a espacios y saltos) y lo resalta. Para re-aplicar al reabrir.
 function _buscarYMarcar(container, text, id) {
   if (!container || !text) return false;
-  const full = container.textContent;
-  const idx = full.indexOf(text);
+  const needle = text.replace(/\s+/g, ' ').trim();
+  if (!needle) return false;
+  const { norm, map } = _construirMapa(container);
+  const idx = norm.indexOf(needle);
   if (idx < 0) return false;
-  const end = idx + text.length;
-  const range = document.createRange();
-  let pos = 0, started = false;
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT, null);
-  let node;
-  while ((node = walker.nextNode())) {
-    // no re-marcar dentro de un resaltado ya existente
-    const nlen = node.textContent.length;
-    if (!started && idx >= pos && idx < pos + nlen) { range.setStart(node, idx - pos); started = true; }
-    if (started && end > pos && end <= pos + nlen) { range.setEnd(node, end - pos); break; }
-    pos += nlen;
-  }
-  if (!started) return false;
-  return !!_marcarRango(range, id);
+  const startP = map[idx];
+  const endP = map[idx + needle.length - 1];
+  if (!startP || !endP) return false;
+  return _marcarSegmentos(container, startP.node, startP.offset, endP.node, endP.offset + 1, id);
 }
 
 // Re-aplica los resaltados guardados al abrir un caso
@@ -4346,7 +4381,13 @@ function crearResaltado() {
   const cc = window.__currentCase;
   if (!cc) { _ocultarPopup(); return; }
   const id = 'h' + Date.now() + Math.floor(Math.random() * 1000);
-  const ok = _marcarRango(_hlPending.range, id);
+  const cont = document.getElementById(_hlPending.sectionId) || document.getElementById('caseContent');
+  const r = _hlPending.range;
+  let ok = false;
+  if (cont && r && r.startContainer && r.startContainer.nodeType === 3 && r.endContainer && r.endContainer.nodeType === 3) {
+    ok = _marcarSegmentos(cont, r.startContainer, r.startOffset, r.endContainer, r.endOffset, id);
+  }
+  if (!ok && cont) ok = _buscarYMarcar(cont, _hlPending.text, id); // respaldo por texto
   if (!ok) { _ocultarPopup(); showToast('⚠', 'No pude resaltar eso', 'Probá seleccionando una frase más corta'); return; }
   state.highlights = state.highlights || [];
   state.highlights.push({
