@@ -1017,65 +1017,109 @@
     border: 1px solid var(--line-strong, #3a332a);
   }
   /* ====== SECCIÓN RESÚMENES ====== */
+  /* hoja de apuntes */
+  .res-sheet {
+    max-width: 760px;
+    background: var(--bg-2, #1b1813);
+    border: 1px solid var(--line, #2a251e);
+    border-radius: 16px;
+    padding: 34px 40px;
+  }
   .res-mod { margin-bottom: 30px; }
+  .res-mod:last-child { margin-bottom: 0; }
   .res-mod-title {
     font-family: var(--serif);
-    font-size: 1.2rem;
-    color: var(--accent);
-    margin: 0 0 4px;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--ink, #ece4d6);
+    margin: 0;
   }
-  .res-case-group { margin: 14px 0 6px; }
-  .res-case-title {
+  .res-mod-rule {
+    height: 1px;
+    background: linear-gradient(90deg, var(--line-strong, #3a332a), transparent);
+    margin: 8px 0 20px;
+  }
+  .res-case { margin: 0 0 24px; }
+  .res-case:last-child { margin-bottom: 0; }
+  .res-case-h {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .res-case-h h4 {
+    font-family: var(--serif);
+    font-style: italic;
+    font-weight: 500;
+    font-size: 1.1rem;
+    color: var(--accent-2, #c9a86a);
+    margin: 0;
+  }
+  .res-case-h a {
     font-family: var(--mono);
-    font-size: 11px;
+    font-size: 10px;
+    color: var(--ink-low, #8a8172);
+    text-decoration: none;
+    opacity: 0.65;
+    white-space: nowrap;
+  }
+  .res-case-h a:hover { color: var(--accent); opacity: 1; }
+  .res-note {
+    position: relative;
+    padding: 3px 30px 3px 18px;
+    margin: 0 0 14px;
+  }
+  .res-note::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 5px; bottom: 5px;
+    width: 3px;
+    border-radius: 2px;
+    background: var(--accent, #c9a86a);
+    opacity: 0.45;
+  }
+  .res-note p {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 16px;
+    line-height: 1.75;
+    color: var(--ink, #ece4d6);
+  }
+  .res-note .q {
+    background: linear-gradient(0deg, rgba(201,168,106,0.20), rgba(201,168,106,0.20));
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+    padding: 1px 2px;
+    border-radius: 2px;
+  }
+  .res-note .res-sec {
+    font-family: var(--mono);
+    font-size: 10px;
     text-transform: uppercase;
     letter-spacing: 0.12em;
     color: var(--ink-low, #8a8172);
-    margin-bottom: 10px;
-    display: flex;
-    gap: 10px;
-    align-items: center;
+    opacity: 0.6;
+    white-space: nowrap;
   }
-  .res-case-title a {
-    color: var(--accent-2, #c9a86a);
-    text-decoration: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    padding: 3px 8px;
-    font-size: 10px;
-  }
-  .res-item {
-    background: var(--bg-2, #1b1813);
-    border: 1px solid var(--line, #2a251e);
-    border-left: 3px solid var(--accent);
-    border-radius: 10px;
-    padding: 14px 16px;
-    margin-bottom: 10px;
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-  }
-  .res-item p {
-    margin: 0;
-    flex: 1;
-    font-family: var(--serif);
-    font-size: 15px;
-    line-height: 1.6;
-    color: var(--ink, #ece4d6);
-  }
-  .res-item .res-del {
-    flex-shrink: 0;
+  .res-note .res-del {
+    position: absolute;
+    right: 0; top: 2px;
     cursor: pointer;
     background: transparent;
-    border: 1px solid var(--line-strong);
-    color: var(--ink-low);
-    border-radius: 6px;
-    width: 28px;
-    height: 28px;
+    border: none;
+    color: var(--ink-low, #8a8172);
     font-size: 14px;
     line-height: 1;
+    padding: 4px;
+    opacity: 0;
+    transition: opacity .15s, color .15s;
   }
-  .res-item .res-del:hover { color: var(--accent-3, #a8746a); border-color: var(--accent-3, #a8746a); }
+  .res-note:hover .res-del { opacity: 0.7; }
+  .res-note .res-del:hover { color: var(--accent-3, #a8746a); opacity: 1; }
+  @media (max-width: 640px) {
+    .res-sheet { padding: 22px 18px; }
+    .res-note .res-del { opacity: 0.55; }  /* en celular siempre visible */
+  }
   .res-empty {
     text-align: center;
     color: var(--ink-dim);
@@ -4449,25 +4493,27 @@ function renderResumenes() {
     (porMod[mk].casos[ck] = porMod[mk].casos[ck] || { title: h.caseTitle, items: [] });
     porMod[mk].casos[ck].items.push(h);
   });
-  let html = '';
+  let html = '<div class="res-sheet">';
   Object.keys(porMod).forEach(mk => {
     const mod = porMod[mk];
-    html += `<div class="res-mod"><div class="res-mod-title">${mod.title}</div>`;
+    html += `<div class="res-mod"><h3 class="res-mod-title">${mod.title}</h3><div class="res-mod-rule"></div>`;
     Object.keys(mod.casos).forEach(ck => {
       const caso = mod.casos[ck];
-      html += `<div class="res-case-group">
-        <div class="res-case-title">${caso.title} <a href="javascript:void(0)" onclick="showCase('${mk}', ${ck})">abrir caso →</a></div>`;
+      html += `<div class="res-case">
+        <div class="res-case-h"><h4>${caso.title}</h4><a href="javascript:void(0)" onclick="showCase('${mk}', ${ck})">abrir caso →</a></div>`;
       caso.items.forEach(h => {
         const txt = h.text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
-        html += `<div class="res-item">
-          <p>${txt}<br><span style="font-family:var(--mono); font-size:10px; color:var(--ink-low); text-transform:uppercase; letter-spacing:0.1em;">${h.sectionLabel || ''}</span></p>
+        const lbl = h.sectionLabel ? ` <span class="res-sec">· ${h.sectionLabel}</span>` : '';
+        html += `<div class="res-note">
           <button class="res-del" title="Quitar" onclick="eliminarResaltado('${h.id}')">✕</button>
+          <p><span class="q">${txt}</span>${lbl}</p>
         </div>`;
       });
       html += `</div>`;
     });
     html += `</div>`;
   });
+  html += '</div>';
   cont.innerHTML = html;
 }
 
