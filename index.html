@@ -1186,6 +1186,7 @@
       <button data-view="quiz">Tests GMAT/EA</button>
       <button data-view="badges">Logros</button>
       <button data-view="resumenes">Mis resúmenes</button>
+      <button onclick="location.href='plan.html'" title="Cerrar el año y armar el plan del que viene">📋 Plan anual</button>
       <button data-view="profs">Faculty</button>
     </nav>
     <div class="player-chip">
@@ -1404,6 +1405,7 @@
   <button data-view="quiz"><span>?</span>Test</button>
   <button data-view="badges"><span>★</span>Logros</button>
   <button data-view="resumenes"><span>✎</span>Resumen</button>
+  <button onclick="location.href='plan.html'"><span>📋</span>Plan</button>
   <button data-view="profs"><span>⌘</span>Faculty</button>
 </nav>
 
@@ -4305,8 +4307,10 @@ function podFinish() {
 window.addEventListener('pagehide', () => { try { window.speechSynthesis.cancel(); } catch(e) {} });
 
 function setView(name) {
+  const target = document.getElementById(`view-${name}`);
+  if (!target) return; // botones que son enlaces (ej: Plan anual) no tienen vista
   document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
-  document.getElementById(`view-${name}`).classList.add('active');
+  target.classList.add('active');
   document.querySelectorAll('.nav button, .mobile-nav button').forEach(b => {
     b.classList.toggle('active', b.dataset.view === name);
   });
